@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Grove — Festival Concept</title>
+<meta name="description" content="Concept demo: a multilingual festival website with an editable CMS and a 3D interactive map, built with Three.js.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0c0a;
+    --bg-2: #15130f;
+    --panel: rgba(21, 19, 15, 0.86);
+    --ink: #efe9dc;
+    --muted: #9b9485;
+    --gold: #d8b46a;
+    --line: rgba(239, 233, 220, 0.13);
+    --focus: #f3d58f;
+    --radius: 14px;
+    --display: 'Cormorant Garamond', Georgia, serif;
+    --body: 'Inter', system-ui, sans-serif;
+  }
+  html[dir="rtl"] { --body: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif; --display: 'IBM Plex Sans Arabic', 'Cormorant Garamond', serif; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+
+  /* Header */
+  .top { position: fixed; inset: 0 0 auto 0; z-index: 30; display: flex; align-items: center; gap: 24px; padding: 18px clamp(16px, 4vw, 48px); background: linear-gradient(var(--bg), transparent); }
+  .brand { font-family: var(--display); font-size: 22px; letter-spacing: .18em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+  .nav { display: flex; gap: 22px; margin-inline-start: auto; }
+  .nav a { text-decoration: none; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); transition: color .2s; }
+  .nav a:hover { color: var(--ink); }
+  .langs { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .langs button { background: none; border: 0; padding: 5px 9px; border-radius: 999px; font-size: 11px; letter-spacing: .08em; color: var(--muted); cursor: pointer; }
+  .langs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  .edit-btn { background: none; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 7px 14px; font-size: 12px; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
+  .edit-btn:hover { background: var(--gold); color: var(--bg); }
+
+  /* Hero */
+  .hero { min-height: 100svh; display: grid; place-items: center; text-align: center; position: relative; overflow: hidden; padding: 120px 16px 80px;
+    background: radial-gradient(60% 50% at 50% 60%, rgba(216, 180, 106, .13), transparent 70%), radial-gradient(40% 40% at 80% 20%, rgba(127, 214, 194, .08), transparent 70%), var(--bg); }
+  .badge { position: absolute; width: min(560px, 92vw); aspect-ratio: 1; opacity: .5; animation: spin 40s linear infinite; pointer-events: none; }
+  .badge text { font-family: 'Cormorant Garamond', serif; font-size: 13px; letter-spacing: 6px; fill: var(--muted); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .kicker { font-size: 12px; letter-spacing: .32em; text-transform: uppercase; color: var(--gold); margin: 0 0 18px; }
+  html[dir="rtl"] .kicker { letter-spacing: .05em; font-size: 14px; }
+  .hero h1 { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(54px, 12vw, 176px); line-height: .9; letter-spacing: .02em; margin: 0; }
+  .hero h1 em { display: block; font-style: italic; color: var(--gold); }
+  .sub { max-width: 34ch; margin: 26px auto 8px; font-size: clamp(16px, 2vw, 20px); color: var(--ink); opacity: .85; }
+  .dates { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .ctas { display: flex; gap: 12px; justify-content: center; margin-top: 34px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 999px; text-decoration: none; font-size: 14px; border: 1px solid var(--line); background: none; cursor: pointer; transition: transform .2s, background .2s; }
+  .btn.solid { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn:hover { transform: translateY(-2px); }
+  .hero .inner { position: relative; z-index: 1; }
+
+  section { padding: 96px clamp(16px, 5vw, 64px); }
+  .eyebrow { font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--gold); margin: 0 0 10px; }
+  h2 { font-family: var(--display); font-weight: 400; font-size: clamp(36px, 5vw, 64px); margin: 0 0 8px; line-height: 1; }
+  .hint { color: var(--muted); font-size: 14px; margin: 0 0 24px; }
+
+  /* Map */
+  #map { padding-bottom: 40px; }
+  .map-wrap { position: relative; height: min(84vh, 780px); min-height: 460px; border: 1px solid var(--line); border-radius: 22px; overflow: hidden; background: #0b0b0d; }
+  #map3d { position: absolute; inset: 0; touch-action: none; }
+  #map3d canvas { display: block; }
+  .labels { position: absolute; inset: 0; pointer-events: none; }
+  .pin { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); color: var(--ink); padding: 6px 12px; border-radius: 999px; font-size: 12px; letter-spacing: .04em; white-space: nowrap; cursor: pointer; backdrop-filter: blur(6px); transition: border-color .2s, transform .2s; }
+  .pin:hover, .pin.active { border-color: var(--gold); transform: translateY(-2px); }
+  .pin i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-end: 7px; vertical-align: 1px; }
+  .legend { position: absolute; top: 16px; inset-inline-end: 16px; width: 220px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; backdrop-filter: blur(10px); z-index: 2; }
+  .legend button { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; padding: 8px 10px; border-radius: 9px; text-align: start; cursor: pointer; font-size: 14px; }
+  .legend button:hover, .legend button.active { background: rgba(239, 233, 220, .07); }
+  .legend i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .card { position: absolute; bottom: 16px; inset-inline-start: 16px; width: min(380px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 20px 16px; backdrop-filter: blur(12px); z-index: 3; transform: translateY(16px); opacity: 0; pointer-events: none; transition: opacity .3s, transform .3s; }
+  .card.open { opacity: 1; transform: none; pointer-events: auto; }
+  .card h3 { font-family: var(--display); font-weight: 400; font-size: 32px; margin: 0 0 6px; }
+  .card p { margin: 0 0 12px; color: var(--ink); opacity: .85; font-size: 14px; }
+  .card ul { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  .card li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .card li span { color: var(--muted); }
+  .card .x { position: absolute; top: 12px; inset-inline-end: 12px; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; padding: 4px 8px; }
+  .webgl-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); padding: 24px; text-align: center; }
+
+  /* Lineup */
+  .days { display: flex; gap: 8px; margin: 0 0 24px; flex-wrap: wrap; }
+  .days button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 14px; color: var(--muted); }
+  .days button[aria-pressed="true"] { color: var(--bg); background: var(--gold); border-color: var(--gold); }
+  .acts { border-top: 1px solid var(--line); }
+  .act { display: grid; grid-template-columns: 80px 1fr auto; gap: 16px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .act time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 14px; }
+  .act strong { font-family: 'Cormorant Garamond', serif; font-weight: 400; font-size: clamp(24px, 3vw, 36px); line-height: 1.1; }
+  .act button { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 12px; white-space: nowrap; }
+  .act button:hover { border-color: var(--gold); }
+  .act button i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-inline-end: 6px; }
+
+  /* Info + footer */
+  .info { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: end; border-top: 1px solid var(--line); }
+  .info p { font-size: 18px; max-width: 46ch; opacity: .85; margin: 0; }
+  footer { padding: 32px clamp(16px, 5vw, 64px) 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+  /* CMS drawer */
+  .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 40; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; bottom: 0; inset-inline-end: 0; width: min(460px, 100%); background: var(--bg-2); border-inline-start: 1px solid var(--line); z-index: 41; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+  html[dir="rtl"] .drawer { transform: translateX(-100%); }
+  .drawer.open { transform: none !important; }
+  .drawer header { padding: 20px 20px 12px; border-bottom: 1px solid var(--line); }
+  .drawer header h2 { font-size: 30px; }
+  .drawer .note { font-size: 12px; color: var(--muted); margin: 6px 0 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tabs { display: flex; gap: 4px; margin-top: 12px; }
+  .tabs button { flex: 1; background: none; border: 1px solid var(--line); border-radius: 9px; padding: 8px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--gold); }
+  .drawer .body { overflow: auto; padding: 16px 20px 24px; flex: 1; }
+  .drawer .foot { border-top: 1px solid var(--line); padding: 12px 20px; display: flex; gap: 8px; }
+  .field { display: block; margin: 0 0 14px; }
+  .field > span { display: block; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field textarea, .field select, .mini { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; font-size: 14px; }
+  .field textarea { min-height: 70px; resize: vertical; }
+  .field input[type="color"] { padding: 2px; height: 38px; }
+  .field input[type="range"] { padding: 0; accent-color: var(--gold); }
+  .box { border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .lrow { display: grid; grid-template-columns: 1fr 64px 1fr 84px 34px; gap: 6px; margin-bottom: 8px; }
+  .lrow .mini { padding: 7px 8px; font-size: 13px; }
+  .ghost { background: none; border: 1px solid var(--line); border-radius: 9px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  .ghost:hover { border-color: var(--gold); }
+  .del { background: none; border: 1px solid var(--line); border-radius: 9px; cursor: pointer; color: var(--muted); }
+  .del:hover { color: #ff9b8a; border-color: #ff9b8a; }
+  .saved { font-size: 12px; color: var(--gold); margin-inline-start: auto; opacity: 0; transition: opacity .3s; align-self: center; }
+  .saved.on { opacity: 1; }
+
+  @media (max-width: 820px) {
+    .nav { display: none; }
+    .top { gap: 12px; }
+    .brand { font-size: 17px; letter-spacing: .1em; }
+    .langs { margin-inline-start: auto; }
+    .legend { width: auto; inset-inline-start: 12px; inset-inline-end: 12px; top: 12px; display: flex; overflow-x: auto; padding: 6px; }
+    .legend button { width: auto; white-space: nowrap; font-size: 13px; }
+    .card { bottom: 12px; inset-inline-start: 12px; }
+    .info { grid-template-columns: 1fr; gap: 20px; }
+    .act { grid-template-columns: 56px 1fr; }
+    .act button { grid-column: 2; justify-self: start; }
+    .lrow { grid-template-columns: 1fr 56px 34px; }
+    .lrow .stage-sel { grid-column: 1 / 2; }
+  }
+  @media (max-width: 480px) {
+    .top { gap: 10px; padding: 14px 16px; }
+    .brand { font-size: 16px; letter-spacing: .1em; }
+    .brand { font-size: 14px; letter-spacing: .06em; }
+    .edit-btn { padding: 6px 10px; font-size: 0; }
+    .edit-btn::before { content: '✎'; font-size: 15px; }
+    .langs button { padding: 4px 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .badge { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#top">Aurora Grove</a>
+  <nav class="nav" aria-label="Main">
+    <a href="#map" data-i18n="nav_map"></a>
+    <a href="#lineup" data-i18n="nav_lineup"></a>
+    <a href="#info" data-i18n="nav_info"></a>
+  </nav>
+  <div class="langs" role="group" aria-label="Language"></div>
+  <button class="edit-btn" id="openCms" data-i18n="admin"></button>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <svg class="badge" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><path id="circ" d="M100,100 m-82,0 a82,82 0 1,1 164,0 a82,82 0 1,1 -164,0"/></defs>
+      <text><textPath href="#circ" textLength="512">AURORA GROVE ✧ 2027 ✧ AURORA GROVE ✧ 2027 ✧</textPath></text>
+    </svg>
+    <div class="inner">
+      <p class="kicker" data-text="hero_kicker"></p>
+      <h1>Aurora <em>Grove</em></h1>
+      <p class="sub" data-text="hero_sub"></p>
+      <p class="dates" data-text="dates"></p>
+      <div class="ctas">
+        <a class="btn solid" href="#info" data-i18n="cta_tickets"></a>
+        <a class="btn" href="#map" data-i18n="cta_map"></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="map">
+    <p class="eyebrow">01</p>
+    <h2 data-i18n="map_title"></h2>
+    <p class="hint" data-i18n="map_hint"></p>
+    <div class="map-wrap">
+      <div id="map3d" role="img" aria-label="3D map of the festival grounds"></div>
+      <div class="legend" id="legend"></div>
+      <div class="card" id="card" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="lineup">
+    <p class="eyebrow">02</p>
+    <h2 data-i18n="lineup_title"></h2>
+    <div class="days" id="days" role="group"></div>
+    <div class="acts" id="acts"></div>
+  </section>
+
+  <section id="info" class="info">
+    <div>
+      <p class="eyebrow">03</p>
+      <h2 data-i18n="info_title"></h2>
+    </div>
+    <p data-text="info_text"></p>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footer"></span>
+  <span>Three.js · Vanilla JS · i18n (LTR + RTL)</span>
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-labelledby="cmsTitle" aria-hidden="true">
+  <header>
+    <div class="row" style="justify-content:space-between">
+      <h2 id="cmsTitle" data-i18n="admin_title"></h2>
+      <button class="ghost" id="closeCms" data-i18n="close"></button>
+    </div>
+    <p class="note" data-i18n="admin_note"></p>
+    <label class="field" style="margin:0">
+      <span data-i18n="editing_lang"></span>
+      <select id="editLang"></select>
+    </label>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="texts" data-i18n="tab_text"></button>
+      <button role="tab" data-tab="places" data-i18n="tab_places"></button>
+      <button role="tab" data-tab="lineup" data-i18n="tab_lineup"></button>
+    </div>
+  </header>
+  <div class="body" id="cmsBody"></div>
+  <div class="foot">
+    <button class="ghost" id="exportJson" data-i18n="export"></button>
+    <button class="ghost" id="resetDemo" data-i18n="reset"></button>
+    <span class="saved" id="saved">✓ Saved</span>
+  </div>
+</aside>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* ---------- Languages and fixed UI strings ---------- */
+const LANGS = [
+  { code: 'en', label: 'EN', name: 'English', dir: 'ltr' },
+  { code: 'fr', label: 'FR', name: 'Français', dir: 'ltr' },
+  { code: 'es', label: 'ES', name: 'Español', dir: 'ltr' },
+  { code: 'de', label: 'DE', name: 'Deutsch', dir: 'ltr' },
+  { code: 'ar', label: 'ع', name: 'العربية', dir: 'rtl' },
+];
+const UI = {
+  en: { nav_map: 'Map', nav_lineup: 'Line-up', nav_info: 'Info', admin: 'Edit content', cta_tickets: 'Get tickets', cta_map: 'Explore the map', map_title: 'Explore the grounds', map_hint: 'Drag to orbit · scroll to zoom · tap a place', lineup_title: 'Line-up', day: 'Day', info_title: 'Getting there', fly: 'Show on map', close: 'Close', playing: 'Playing here', admin_title: 'Content editor', admin_note: 'Demo CMS: edits save in this browser only. The real build would use a headless CMS with fields for all 5 languages and roles for editors.', editing_lang: 'Editing language', tab_text: 'Texts', tab_places: 'Places', tab_lineup: 'Line-up', add_artist: '+ Add artist', add_place: '+ Add place', export: 'Export JSON', reset: 'Reset demo', footer: 'Concept project by Ishaq Ashraf. Fictional festival.' },
+  fr: { nav_map: 'Carte', nav_lineup: 'Programmation', nav_info: 'Infos', admin: 'Modifier le contenu', cta_tickets: 'Billetterie', cta_map: 'Explorer la carte', map_title: 'Explorez le site', map_hint: 'Glissez pour pivoter · molette pour zoomer · touchez un lieu', lineup_title: 'Programmation', day: 'Jour', info_title: 'Comment venir', fly: 'Voir sur la carte', close: 'Fermer', playing: 'Sur cette scène', admin_title: 'Éditeur de contenu', admin_note: 'CMS de démo : les modifications sont enregistrées dans ce navigateur uniquement. La version finale utiliserait un CMS headless avec des champs pour les 5 langues et des rôles pour les éditeurs.', editing_lang: 'Langue en cours', tab_text: 'Textes', tab_places: 'Lieux', tab_lineup: 'Programmation', add_artist: '+ Ajouter un artiste', add_place: '+ Ajouter un lieu', export: 'Exporter JSON', reset: 'Réinitialiser', footer: 'Projet conceptuel par Ishaq Ashraf. Festival fictif.' },
+  es: { nav_map: 'Mapa', nav_lineup: 'Cartel', nav_info: 'Info', admin: 'Editar contenido', cta_tickets: 'Entradas', cta_map: 'Explorar el mapa', map_title: 'Explora el recinto', map_hint: 'Arrastra para girar · desplaza para hacer zoom · toca un lugar', lineup_title: 'Cartel', day: 'Día', info_title: 'Cómo llegar', fly: 'Ver en el mapa', close: 'Cerrar', playing: 'Actúan aquí', admin_title: 'Editor de contenido', admin_note: 'CMS de demostración: los cambios se guardan solo en este navegador. La versión final usaría un CMS headless con campos para los 5 idiomas y roles para editores.', editing_lang: 'Idioma en edición', tab_text: 'Textos', tab_places: 'Lugares', tab_lineup: 'Cartel', add_artist: '+ Añadir artista', add_place: '+ Añadir lugar', export: 'Exportar JSON', reset: 'Restablecer', footer: 'Proyecto conceptual de Ishaq Ashraf. Festival ficticio.' },
+  de: { nav_map: 'Karte', nav_lineup: 'Line-up', nav_info: 'Infos', admin: 'Inhalte bearbeiten', cta_tickets: 'Tickets', cta_map: 'Karte erkunden', map_title: 'Das Gelände erkunden', map_hint: 'Ziehen zum Drehen · Scrollen zum Zoomen · Ort antippen', lineup_title: 'Line-up', day: 'Tag', info_title: 'Anreise', fly: 'Auf der Karte zeigen', close: 'Schließen', playing: 'Hier spielen', admin_title: 'Inhaltseditor', admin_note: 'Demo-CMS: Änderungen werden nur in diesem Browser gespeichert. Die finale Version nutzt ein Headless-CMS mit Feldern für alle 5 Sprachen und Rollen für Redakteure.', editing_lang: 'Bearbeitete Sprache', tab_text: 'Texte', tab_places: 'Orte', tab_lineup: 'Line-up', add_artist: '+ Künstler hinzufügen', add_place: '+ Ort hinzufügen', export: 'JSON exportieren', reset: 'Zurücksetzen', footer: 'Konzeptprojekt von Ishaq Ashraf. Fiktives Festival.' },
+  ar: { nav_map: 'الخريطة', nav_lineup: 'البرنامج', nav_info: 'معلومات', admin: 'تعديل المحتوى', cta_tickets: 'احجز تذكرتك', cta_map: 'استكشف الخريطة', map_title: 'استكشف أرض المهرجان', map_hint: 'اسحب للتدوير · مرّر للتكبير · اضغط على مكان', lineup_title: 'البرنامج', day: 'اليوم', info_title: 'كيفية الوصول', fly: 'اعرض على الخريطة', close: 'إغلاق', playing: 'يقدّمون هنا', admin_title: 'محرر المحتوى', admin_note: 'نظام إدارة محتوى تجريبي: تُحفظ التعديلات في هذا المتصفح فقط. النسخة النهائية ستستخدم نظام إدارة محتوى بحقول لجميع اللغات الخمس وصلاحيات للمحررين.', editing_lang: 'لغة التعديل', tab_text: 'النصوص', tab_places: 'الأماكن', tab_lineup: 'البرنامج', add_artist: '+ إضافة فنان', add_place: '+ إضافة مكان', export: 'تصدير JSON', reset: 'إعادة الضبط', footer: 'مشروع تصوري من إسحاق أشرف. مهرجان خيالي.' },
+};
+
+/* ---------- Editable content (what the CMS controls) ---------- */
+const DEFAULT = {
+  text: {
+    en: { hero_kicker: 'Music · Light · Forest', hero_sub: 'Three nights in a forest that wakes up after dark.', dates: '12–14 August 2027', info_text: 'Shuttles run every 20 minutes from the city centre. Camping opens the day before the festival.' },
+    fr: { hero_kicker: 'Musique · Lumière · Forêt', hero_sub: 'Trois nuits dans une forêt qui s’éveille à la tombée de la nuit.', dates: '12–14 août 2027', info_text: 'Des navettes partent du centre-ville toutes les 20 minutes. Le camping ouvre la veille du festival.' },
+    es: { hero_kicker: 'Música · Luz · Bosque', hero_sub: 'Tres noches en un bosque que despierta al anochecer.', dates: '12–14 de agosto de 2027', info_text: 'Hay lanzaderas desde el centro cada 20 minutos. El camping abre el día antes del festival.' },
+    de: { hero_kicker: 'Musik · Licht · Wald', hero_sub: 'Drei Nächte in einem Wald, der erst nach Sonnenuntergang erwacht.', dates: '12.–14. August 2027', info_text: 'Shuttles fahren alle 20 Minuten ab dem Stadtzentrum. Der Campingplatz öffnet einen Tag vor dem Festival.' },
+    ar: { hero_kicker: 'موسيقى · ضوء · غابة', hero_sub: 'ثلاث ليالٍ في غابة تستيقظ بعد حلول الظلام.', dates: '١٢–١٤ أغسطس ٢٠٢٧', info_text: 'تنطلق الحافلات من وسط المدينة كل ٢٠ دقيقة. يفتح المخيم قبل يوم من بدء المهرجان.' },
+  },
+  stages: [
+    { id: 'moon', name: 'Moon Stage', color: '#d8b46a', x: 0, z: -9, desc: {
+      en: 'The main stage under the open sky, headliners every night.', fr: 'La grande scène à ciel ouvert, avec les têtes d’affiche chaque soir.', es: 'El escenario principal al aire libre, con cabezas de cartel cada noche.', de: 'Die Hauptbühne unter freiem Himmel, jeden Abend mit den Headlinern.', ar: 'المسرح الرئيسي تحت السماء المفتوحة، مع أبرز الفنانين كل ليلة.' } },
+    { id: 'fern', name: 'Fern Hall', color: '#7fd6c2', x: -13, z: 3, desc: {
+      en: 'A wooden hall for live bands and late-night electronic sets.', fr: 'Une halle en bois pour les concerts live et les sets électro tardifs.', es: 'Una nave de madera para bandas en directo y sesiones electrónicas nocturnas.', de: 'Eine Holzhalle für Livebands und elektronische Sets bis spät in die Nacht.', ar: 'قاعة خشبية للفرق الحية وعروض الموسيقى الإلكترونية حتى ساعات متأخرة.' } },
+    { id: 'pier', name: 'Lake Pier', color: '#8fb4ff', x: 9, z: 5, desc: {
+      en: 'Ambient music and light installations on the water.', fr: 'Musique ambient et installations lumineuses sur l’eau.', es: 'Música ambient e instalaciones de luz sobre el agua.', de: 'Ambient-Musik und Lichtinstallationen auf dem Wasser.', ar: 'موسيقى هادئة وأعمال ضوئية فوق الماء.' } },
+    { id: 'hollow', name: 'The Hollow', color: '#e58fb6', x: -7, z: 15, desc: {
+      en: 'A hidden clearing for small, surprise sets.', fr: 'Une clairière cachée pour de petits sets surprises.', es: 'Un claro escondido para pequeñas sesiones sorpresa.', de: 'Eine versteckte Lichtung für kleine Überraschungs-Sets.', ar: 'فسحة مخفية لعروض صغيرة مفاجئة.' } },
+    { id: 'ember', name: 'Ember Camp', color: '#f08a5d', x: 7, z: 18, desc: {
+      en: 'Food, fire pits and the campsite.', fr: 'Restauration, feux de camp et camping.', es: 'Comida, hogueras y zona de acampada.', de: 'Essen, Feuerstellen und der Campingplatz.', ar: 'طعام ومواقد نار ومنطقة التخييم.' } },
+  ],
+  lineup: [
+    { artist: 'Solace Tide', day: 1, stage: 'moon', time: '22:30' },
+    { artist: 'Night Orchard', day: 1, stage: 'fern', time: '23:45' },
+    { artist: 'Mira Vale', day: 1, stage: 'pier', time: '20:00' },
+    { artist: 'The Low Lanterns', day: 1, stage: 'moon', time: '20:15' },
+    { artist: 'Glass Fern', day: 1, stage: 'hollow', time: '01:00' },
+    { artist: 'Halden Fyre', day: 2, stage: 'moon', time: '22:30' },
+    { artist: 'Pale Comet', day: 2, stage: 'fern', time: '21:00' },
+    { artist: 'Ostra', day: 2, stage: 'pier', time: '19:30' },
+    { artist: 'Kito & Moss', day: 2, stage: 'ember', time: '18:00' },
+    { artist: 'Velvet Birch', day: 2, stage: 'hollow', time: '00:30' },
+    { artist: 'Sun Below', day: 3, stage: 'moon', time: '22:00' },
+    { artist: 'Ilka Moor', day: 3, stage: 'pier', time: '20:30' },
+    { artist: 'Cinder Choir', day: 3, stage: 'fern', time: '23:00' },
+    { artist: 'Arlo Wren', day: 3, stage: 'ember', time: '17:30' },
+    { artist: 'Tamsin Echo', day: 3, stage: 'hollow', time: '01:30' },
+  ],
+};
+const EDITABLE_TEXT = [
+  ['hero_kicker', 'Hero kicker'], ['hero_sub', 'Hero subtitle'], ['dates', 'Dates'], ['info_text', 'Getting there text'],
+];
+
+/* ---------- Storage (per-browser demo only) ---------- */
+const KEY = 'aurora-grove-demo-v1';
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function load() { try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {} return clone(DEFAULT); }
+let data = load();
+let lang = (() => { try { return localStorage.getItem(KEY + '-lang') || 'en'; } catch (e) { return 'en'; } })();
+if (!UI[lang]) lang = 'en';
+let savedTimer;
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+  const s = document.getElementById('saved'); s.classList.add('on'); clearTimeout(savedTimer); savedTimer = setTimeout(() => s.classList.remove('on'), 1200);
+}
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stageById = (id) => data.stages.find((s) => s.id === id);
+const t = (k) => UI[lang][k] ?? UI.en[k];
+
+/* ---------- Text rendering + language ---------- */
+function renderTexts() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-text]').forEach((el) => { el.textContent = data.text[lang]?.[el.dataset.text] ?? data.text.en[el.dataset.text] ?? ''; });
+}
+function setLang(code) {
+  lang = code;
+  const L = LANGS.find((l) => l.code === code);
+  document.documentElement.lang = code; document.documentElement.dir = L.dir;
+  try { localStorage.setItem(KEY + '-lang', code); } catch (e) {}
+  document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === code)));
+  document.getElementById('editLang').value = code;
+  renderTexts(); renderLegend(); renderLineup(); renderCard(); renderCms();
+}
+const langWrap = document.querySelector('.langs');
+langWrap.innerHTML = LANGS.map((l) => `<button data-lang="${l.code}" aria-label="${l.name}">${l.label}</button>`).join('');
+langWrap.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setLang(b.dataset.lang); });
+document.getElementById('editLang').innerHTML = LANGS.map((l) => `<option value="${l.code}">${l.name}</option>`).join('');
+document.getElementById('editLang').addEventListener('change', (e) => setLang(e.target.value));
+
+/* ---------- Legend, card, lineup ---------- */
+let activeId = null;
+function renderLegend() {
+  document.getElementById('legend').innerHTML = data.stages.map((s) =>
+    `<button data-id="${esc(s.id)}" class="${s.id === activeId ? 'active' : ''}"><i style="background:${esc(s.color)}"></i>${esc(s.name)}</button>`).join('');
+  pinEls.forEach((el, id) => el.classList.toggle('active', id === activeId));
+}
+document.getElementById('legend').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) focusStage(b.dataset.id); });
+
+function renderCard() {
+  const card = document.getElementById('card');
+  const s = activeId && stageById(activeId);
+  if (!s) { card.classList.remove('open'); return; }
+  const acts = data.lineup.filter((a) => a.stage === s.id).sort((a, b) => a.day - b.day || a.time.localeCompare(b.time));
+  card.innerHTML = `<button class="x" aria-label="${esc(t('close'))}">×</button>
+    <h3>${esc(s.name)}</h3><p>${esc(s.desc?.[lang] || s.desc?.en || '')}</p>
+    ${acts.length ? `<ul>${acts.map((a) => `<li>${esc(a.artist)}<span>${esc(t('day'))} ${a.day} · ${esc(a.time)}</span></li>`).join('')}</ul>` : ''}`;
+  card.classList.add('open');
+  card.querySelector('.x').onclick = () => { activeId = null; renderCard(); renderLegend(); };
+}
+
+let currentDay = 1;
+function renderLineup() {
+  const days = document.getElementById('days');
+  days.innerHTML = [1, 2, 3].map((d) => `<button data-day="${d}" aria-pressed="${d === currentDay}">${esc(t('day'))} ${d}</button>`).join('');
+  // Late-night sets (before 06:00) sort after evening sets.
+  const key = (tm) => { const [h, m] = tm.split(':').map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
+  const acts = data.lineup.filter((a) => a.day === currentDay).sort((a, b) => key(a.time) - key(b.time));
+  document.getElementById('acts').innerHTML = acts.map((a) => {
+    const s = stageById(a.stage);
+    return `<div class="act"><time>${esc(a.time)}</time><strong>${esc(a.artist)}</strong>
+      ${s ? `<button data-id="${esc(s.id)}" aria-label="${esc(t('fly'))}: ${esc(s.name)}"><i style="background:${esc(s.color)}"></i>${esc(s.name)}</button>` : ''}</div>`;
+  }).join('');
+}
+document.getElementById('days').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { currentDay = +b.dataset.day; renderLineup(); } });
+document.getElementById('acts').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-id]'); if (!b) return;
+  document.getElementById('map').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  setTimeout(() => focusStage(b.dataset.id), reduced ? 0 : 500);
+});
+
+/* ---------- 3D map ---------- */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wrap = document.getElementById('map3d');
+const LAKE = { x: 15, z: 9, r: 6 };
+const pinEls = new Map();
+let renderer, labelRenderer, scene, camera, controls, world, fireflies, hitboxes = [], rings = [], flight = null, running = true;
+
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (e0, e1, x) => { const k = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return k * k * (3 - 2 * k); };
+function heightAt(x, z) {
+  let h = 1.5 * Math.sin(x * 0.16) * Math.cos(z * 0.13) + 0.7 * Math.sin(x * 0.41 + z * 0.27) + 0.35 * Math.cos(z * 0.6 - x * 0.2);
+  h += Math.max(0, Math.hypot(x, z) - 22) * 0.45;
+  for (const s of data.stages) h = lerp(0.25, h, smooth(2.5, 6.5, Math.hypot(x - s.x, z - s.z)));
+  h = lerp(-1.3, h, smooth(LAKE.r - 1, LAKE.r + 2.5, Math.hypot(x - LAKE.x, z - LAKE.z)));
+  return h;
+}
+function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let r = Math.imul(seed ^ (seed >>> 15), 1 | seed); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+
+function disposeWorld() {
+  if (!world) return;
+  world.traverse((o) => {
+    if (o.isCSS2DObject) o.element.remove();
+    o.geometry?.dispose();
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose());
+  });
+  scene.remove(world);
+}
+
+function buildWorld() {
+  disposeWorld();
+  world = new THREE.Group(); hitboxes = []; rings = []; pinEls.clear();
+  scene.add(world);
+
+  // Terrain
+  const geo = new THREE.PlaneGeometry(72, 72, 144, 144); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setY(i, heightAt(p.getX(i), p.getZ(i)));
+  geo.computeVertexNormals();
+  world.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x1b2018, roughness: 1, flatShading: true })));
+  // Contour-like grid overlay
+  const g2 = new THREE.PlaneGeometry(72, 72, 48, 48); g2.rotateX(-Math.PI / 2);
+  const p2 = g2.attributes.position;
+  for (let i = 0; i < p2.count; i++) p2.setY(i, heightAt(p2.getX(i), p2.getZ(i)) + 0.04);
+  world.add(new THREE.LineSegments(new THREE.WireframeGeometry(g2), new THREE.LineBasicMaterial({ color: 0xd8b46a, transparent: true, opacity: 0.06 })));
+
+  // Lake
+  const water = new THREE.Mesh(new THREE.CircleGeometry(LAKE.r + 1.8, 64), new THREE.MeshStandardMaterial({ color: 0x0f2c36, emissive: 0x08222b, roughness: 0.15, metalness: 0.4, transparent: true, opacity: 0.92 }));
+  water.rotation.x = -Math.PI / 2; water.position.set(LAKE.x, -0.55, LAKE.z); world.add(water);
+
+  // Trees
+  const rand = rng(7);
+  const treeGeo = new THREE.ConeGeometry(0.5, 1.7, 6);
+  const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ color: 0x2a3826, roughness: 0.9, flatShading: true }), 560);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
+  let n = 0, tries = 0;
+  while (n < 560 && tries < 6000) {
+    tries++;
+    const x = (rand() - 0.5) * 60, z = (rand() - 0.5) * 60;
+    if (Math.hypot(x, z) > 29) continue;
+    if (data.stages.some((s) => Math.hypot(x - s.x, z - s.z) < 6)) continue;
+    if (Math.hypot(x - LAKE.x, z - LAKE.z) < LAKE.r + 2.2) continue;
+    const s = 0.7 + rand() * 1.1;
+    pos.set(x, heightAt(x, z) + 0.85 * s, z); sc.set(s, s, s);
+    m.compose(pos, q, sc); trees.setMatrixAt(n++, m);
+  }
+  trees.count = n; world.add(trees);
+
+  // Paths from the main stage to every other place
+  const hub = data.stages[0];
+  data.stages.slice(1).forEach((s) => {
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const k = i / 40, x = lerp(hub.x, s.x, k) + Math.sin(k * Math.PI) * 2, z = lerp(hub.z, s.z, k);
+      pts.push(new THREE.Vector3(x, heightAt(x, z) + 0.12, z));
+    }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineDashedMaterial({ color: 0xd8b46a, dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0.55 }));
+    line.computeLineDistances(); world.add(line);
+  });
+
+  // Stages
+  data.stages.forEach((s) => {
+    const col = new THREE.Color(s.color);
+    const g = new THREE.Group(); g.position.set(s.x, heightAt(s.x, s.z), s.z);
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.3, 28), new THREE.MeshStandardMaterial({ color: 0x1c1a16, emissive: col, emissiveIntensity: 0.12 })));
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.7, 10, 20, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.y = 5; g.add(beam);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.05, 8, 56), new THREE.MeshBasicMaterial({ color: col }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = 0.4; g.add(ring); rings.push(ring);
+    const light = new THREE.PointLight(col, 45, 16, 2); light.position.y = 2.2; g.add(light);
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(2.8, 12, 12), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.y = 1.5; hit.userData.id = s.id; g.add(hit); hitboxes.push(hit);
+    const el = document.createElement('button'); el.className = 'pin'; el.innerHTML = `<i style="background:${esc(s.color)}"></i>${esc(s.name)}`;
+    el.addEventListener('click', () => focusStage(s.id)); pinEls.set(s.id, el);
+    const label = new CSS2DObject(el); label.position.y = 6.2; g.add(label);
+    world.add(g);
+  });
+
+  // Fireflies
+  const fc = reduced ? 120 : 320, fpos = new Float32Array(fc * 3), fr = rng(11);
+  for (let i = 0; i < fc; i++) { const a = fr() * Math.PI * 2, r = Math.sqrt(fr()) * 26; fpos[i * 3] = Math.cos(a) * r; fpos[i * 3 + 2] = Math.sin(a) * r; fpos[i * 3 + 1] = heightAt(fpos[i * 3], fpos[i * 3 + 2]) + 0.6 + fr() * 4; }
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+  fireflies = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffe6a3, size: 0.14, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fireflies.userData.base = fpos.slice(); world.add(fireflies);
+  renderLegend();
+}
+
+function focusStage(id) {
+  const s = stageById(id); if (!s) return;
+  activeId = id; renderLegend(); renderCard();
+  if (!camera) return;
+  controls.autoRotate = false;
+  const target = new THREE.Vector3(s.x, heightAt(s.x, s.z) + 1, s.z);
+  const dir = camera.position.clone().sub(controls.target).setY(0).normalize();
+  const to = target.clone().add(dir.multiplyScalar(15)).setY(target.y + 11);
+  flight = { fromP: camera.position.clone(), toP: to, fromT: controls.target.clone(), toT: target, start: performance.now(), dur: reduced ? 1 : 1300 };
+}
+
+function initMap() {
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  } catch (e) {
+    wrap.innerHTML = '<div class="webgl-fallback">WebGL is not available in this browser, so the 3D map cannot load. The places are listed on the right.</div>';
+    return;
+  }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  wrap.appendChild(renderer.domElement);
+  labelRenderer = new CSS2DRenderer(); labelRenderer.domElement.className = 'labels'; wrap.appendChild(labelRenderer.domElement);
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0b0d);
+  scene.fog = new THREE.Fog(0x0b0b0d, 42, 100);
+  camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
+  camera.position.set(0, 34, 44);
+  controls = new OrbitControls(camera, renderer.domElement);
+  Object.assign(controls, { enableDamping: true, dampingFactor: 0.06, maxPolarAngle: Math.PI * 0.44, minDistance: 12, maxDistance: 80, autoRotate: !reduced, autoRotateSpeed: 0.35 });
+  controls.target.set(0, 0, 3);
+  controls.addEventListener('start', () => { controls.autoRotate = false; flight = null; });
+
+  scene.add(new THREE.HemisphereLight(0x8fa3c8, 0x1a140c, 0.6));
+  const moon = new THREE.DirectionalLight(0xbfd0ff, 1.0); moon.position.set(-20, 40, -10); scene.add(moon);
+  buildWorld();
+
+  // Click to select (ignore drags)
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+  renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ptr, camera);
+    const hit = ray.intersectObjects(hitboxes)[0];
+    if (hit) focusStage(hit.object.userData.id);
+  });
+
+  const resize = () => {
+    const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h); labelRenderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(wrap); resize();
+  new IntersectionObserver(([en]) => { running = en.isIntersecting; if (running) loop(); }).observe(wrap);
+
+  const ease = (k) => 1 - Math.pow(1 - k, 3);
+  let raf = 0;
+  function loop() {
+    cancelAnimationFrame(raf);
+    if (!running) return;
+    raf = requestAnimationFrame(loop);
+    const now = performance.now(), time = now / 1000;
+    if (flight) {
+      const k = Math.min(1, (now - flight.start) / flight.dur), e = ease(k);
+      camera.position.lerpVectors(flight.fromP, flight.toP, e);
+      controls.target.lerpVectors(flight.fromT, flight.toT, e);
+      if (k >= 1) flight = null;
+    }
+    if (!reduced) {
+      rings.forEach((r, i) => { const s = 1 + 0.18 * Math.sin(time * 2 + i); r.scale.set(s, s, s); });
+      const a = fireflies.geometry.attributes.position, b = fireflies.userData.base;
+      for (let i = 0; i < a.count; i++) {
+        a.array[i * 3 + 1] = b[i * 3 + 1] + Math.sin(time * 0.8 + i) * 0.35;
+        a.array[i * 3] = b[i * 3] + Math.cos(time * 0.5 + i * 1.7) * 0.25;
+      }
+      a.needsUpdate = true;
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    labelRenderer.render(scene, camera);
+  }
+  window.__rebuild = () => { buildWorld(); };
+  loop();
+}
+
+let rebuildTimer;
+function scheduleRebuild() { clearTimeout(rebuildTimer); rebuildTimer = setTimeout(() => { if (scene) buildWorld(); if (activeId && !stageById(activeId)) activeId = null; renderCard(); }, 120); }
+
+/* ---------- CMS drawer ---------- */
+const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim');
+let tab = 'texts';
+function openCms(open) {
+  drawer.classList.toggle('open', open); scrim.classList.toggle('open', open);
+  drawer.setAttribute('aria-hidden', String(!open));
+  if (open) { renderCms(); document.getElementById('closeCms').focus(); } else document.getElementById('openCms').focus();
+}
+document.getElementById('openCms').onclick = () => openCms(true);
+document.getElementById('closeCms').onclick = () => openCms(false);
+scrim.onclick = () => openCms(false);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) openCms(false); });
+document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderCms(); } });
+
+function renderCms() {
+  document.querySelectorAll('.tabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  const body = document.getElementById('cmsBody');
+  if (tab === 'texts') {
+    body.innerHTML = EDITABLE_TEXT.map(([k, label]) => `<label class="field"><span>${label} · ${lang.toUpperCase()}</span>
+      <textarea data-k="${k}" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${esc(data.text[lang]?.[k] ?? '')}</textarea></label>`).join('');
+  } else if (tab === 'places') {
+    body.innerHTML = data.stages.map((s, i) => `<div class="box" data-i="${i}">
+      <div class="grid2"><label class="field"><span>Name</span><input data-f="name" value="${esc(s.name)}"></label>
+      <label class="field"><span>Colour</span><input type="color" data-f="color" value="${esc(s.color)}"></label></div>
+      <label class="field"><span>Description · ${lang.toUpperCase()}</span><textarea data-f="desc" dir="${lang === 'ar' ? 'rtl' : 'ltr'}">${esc(s.desc?.[lang] ?? '')}</textarea></label>
+      <div class="grid2"><label class="field"><span>Position X</span><input type="range" min="-24" max="24" step="0.5" data-f="x" value="${s.x}"></label>
+      <label class="field"><span>Position Z</span><input type="range" min="-24" max="24" step="0.5" data-f="z" value="${s.z}"></label></div>
+      ${i > 0 ? `<button class="del" data-del="${i}" style="padding:6px 10px">Remove</button>` : ''}</div>`).join('') +
+      `<button class="ghost" id="addPlace">${esc(t('add_place'))}</button>`;
+  } else {
+    const opts = (sel) => data.stages.map((s) => `<option value="${esc(s.id)}" ${s.id === sel ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
+    body.innerHTML = data.lineup.map((a, i) => `<div class="lrow" data-i="${i}">
+      <input class="mini" data-f="artist" value="${esc(a.artist)}" aria-label="Artist">
+      <select class="mini" data-f="day" aria-label="Day">${[1, 2, 3].map((d) => `<option ${d === a.day ? 'selected' : ''}>${d}</option>`).join('')}</select>
+      <select class="mini stage-sel" data-f="stage" aria-label="Place">${opts(a.stage)}</select>
+      <input class="mini" type="time" data-f="time" value="${esc(a.time)}" aria-label="Time">
+      <button class="del" data-del="${i}" aria-label="Remove ${esc(a.artist)}">×</button></div>`).join('') +
+      `<button class="ghost" id="addArtist" style="margin-top:8px">${esc(t('add_artist'))}</button>`;
+  }
+}
+
+document.getElementById('cmsBody').addEventListener('input', (e) => {
+  const el = e.target;
+  if (tab === 'texts' && el.dataset.k) {
+    (data.text[lang] ||= {})[el.dataset.k] = el.value; renderTexts();
+  } else if (tab === 'places' && el.dataset.f) {
+    const s = data.stages[+el.closest('.box').dataset.i], f = el.dataset.f;
+    if (f === 'desc') (s.desc ||= {})[lang] = el.value;
+    else s[f] = (f === 'x' || f === 'z') ? +el.value : el.value;
+    renderLegend(); renderLineup(); if (activeId === s.id) renderCard(); scheduleRebuild();
+  } else if (tab === 'lineup' && el.dataset.f) {
+    const a = data.lineup[+el.closest('.lrow').dataset.i], f = el.dataset.f;
+    a[f] = f === 'day' ? +el.value : el.value; renderLineup(); renderCard();
+  } else return;
+  save();
+});
+document.getElementById('cmsBody').addEventListener('click', (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    const i = +del.dataset.del;
+    if (tab === 'places') { const id = data.stages[i].id; data.stages.splice(i, 1); data.lineup = data.lineup.filter((a) => a.stage !== id); scheduleRebuild(); }
+    else data.lineup.splice(i, 1);
+    save(); renderCms(); renderLegend(); renderLineup(); renderCard(); return;
+  }
+  if (e.target.id === 'addPlace') {
+    const id = 'place-' + Date.now().toString(36);
+    data.stages.push({ id, name: 'New place', color: '#c9c2ff', x: -16, z: -12, desc: { en: '', fr: '', es: '', de: '', ar: '' } });
+    save(); renderCms(); scheduleRebuild(); renderLegend();
+  }
+  if (e.target.id === 'addArtist') {
+    data.lineup.push({ artist: 'New artist', day: currentDay, stage: data.stages[0].id, time: '21:00' });
+    save(); renderCms(); renderLineup();
+    document.getElementById('cmsBody').querySelector('.lrow:last-of-type input')?.select();
+  }
+});
+document.getElementById('exportJson').onclick = () => {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'aurora-grove-content.json' }); a.click(); URL.revokeObjectURL(url);
+};
+document.getElementById('resetDemo').onclick = () => {
+  data = clone(DEFAULT); try { localStorage.removeItem(KEY); } catch (e) {}
+  activeId = null; renderTexts(); renderCms(); renderLegend(); renderLineup(); renderCard(); scheduleRebuild();
+};
+
+/* ---------- Boot ---------- */
+initMap();
+setLang(lang);
+</script>
+</body>
+</html>
