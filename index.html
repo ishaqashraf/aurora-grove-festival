@@ -105,6 +105,7 @@
   .info p { font-size: 18px; max-width: 46ch; opacity: .85; margin: 0; }
   footer { padding: 32px clamp(16px, 5vw, 64px) 48px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 
+  .deeplink { color: var(--gold); margin: 0 0 8px; font-size: 14px; }
   /* CMS drawer */
   .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 40; }
   .scrim.open { opacity: 1; pointer-events: auto; }
@@ -682,6 +683,17 @@ document.getElementById('resetDemo').onclick = () => {
 /* ---------- Boot ---------- */
 initMap();
 setLang(lang);
+/* ---------- Deep links: #artist=Name jumps to that act ---------- */
+function openArtistFromHash() {
+  const m = location.hash.match(/^#artist=(.+)$/); if (!m) return;
+  const name = decodeURIComponent(m[1]);
+  const act = data.lineup.find((a) => a.artist.toLowerCase() === name.toLowerCase());
+  currentDay = act.day; renderLineup();
+  document.getElementById('acts').insertAdjacentHTML('afterbegin', `<p class="deeplink">Showing <strong>${name}</strong></p>`);
+  document.getElementById('lineup').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+}
+window.addEventListener('hashchange', openArtistFromHash);
+openArtistFromHash();
 </script>
 </body>
 </html>
