@@ -235,7 +235,7 @@
 </footer>
 
 <div class="scrim" id="scrim"></div>
-<aside class="drawer" id="drawer" aria-labelledby="cmsTitle" aria-hidden="true">
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="cmsTitle" aria-hidden="true" inert>
   <header>
     <div class="row" style="justify-content:space-between">
       <h2 id="cmsTitle" data-i18n="admin_title"></h2>
@@ -601,12 +601,23 @@ let tab = 'texts';
 function openCms(open) {
   drawer.classList.toggle('open', open); scrim.classList.toggle('open', open);
   drawer.setAttribute('aria-hidden', String(!open));
+  drawer.inert = !open; // keep the off-screen editor out of the Tab order while closed
   if (open) { renderCms(); document.getElementById('closeCms').focus(); } else document.getElementById('openCms').focus();
 }
 document.getElementById('openCms').onclick = () => openCms(true);
 document.getElementById('closeCms').onclick = () => openCms(false);
 scrim.onclick = () => openCms(false);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && drawer.classList.contains('open')) openCms(false); });
+document.addEventListener('keydown', (e) => {
+  if (!drawer.classList.contains('open')) return;
+  if (e.key === 'Escape') { openCms(false); return; }
+  if (e.key !== 'Tab') return;
+  // trap focus inside the open drawer so keyboard users don't tab into the page behind it
+  const f = [...drawer.querySelectorAll('button, input, select, textarea, [href], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 document.querySelector('.tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { tab = b.dataset.tab; renderCms(); } });
 
 function renderCms() {
